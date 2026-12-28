@@ -6,13 +6,13 @@ const BLOCK = 30;
 
 const COLORS = [
   null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
+  '#00f0ff', // I - cyan neón
+  '#f5ff3a', // O - amarillo ácido
+  '#b026ff', // T - violeta
+  '#39ff14', // S - verde neón
+  '#ff2b6d', // Z - rosa/rojo
+  '#2b6bff', // J - azul eléctrico
+  '#ff8a00', // L - naranja
 ];
 
 const PIECES = [
@@ -159,17 +159,40 @@ function updateHUD() {
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
+  const px = x * size + 2, py = y * size + 2, s = size - 4;
+  const a = alpha ?? 1;
+  context.save();
+  if (a < 1) {
+    // ghost: solo contorno punteado
+    context.globalAlpha = 0.5;
+    context.strokeStyle = color;
+    context.lineWidth = 1;
+    context.setLineDash([3, 3]);
+    context.strokeRect(px + 0.5, py + 0.5, s - 1, s - 1);
+    context.restore();
+    return;
+  }
+  // relleno oscuro translúcido + borde neón con glow
   context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  context.globalAlpha = 0.22;
+  context.fillRect(px, py, s, s);
   context.globalAlpha = 1;
+  context.shadowColor = color;
+  context.shadowBlur = 10;
+  context.strokeStyle = color;
+  context.lineWidth = 2;
+  context.strokeRect(px + 1, py + 1, s - 2, s - 2);
+  // núcleo brillante
+  context.shadowBlur = 0;
+  context.fillStyle = color;
+  context.globalAlpha = 0.85;
+  const inset = Math.round(size * 0.3);
+  context.fillRect(x * size + inset, y * size + inset, size - inset * 2, size - inset * 2);
+  context.restore();
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();

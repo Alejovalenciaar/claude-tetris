@@ -4,15 +4,70 @@
   padding: 0;
 }
 
+:root {
+  --cyan: #00f0ff;
+  --magenta: #ff2bd6;
+  --yellow: #f5ff3a;
+  --bg: #07020f;
+  --panel: #0d0620;
+  --dim: #6b5a9e;
+  --mono: 'SF Mono', 'Menlo', 'Consolas', 'Courier New', monospace;
+}
+
 body {
-  background: #0f0f17;
-  color: #e0e0e0;
-  font-family: system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(255, 43, 214, 0.25), transparent 60%),
+    radial-gradient(ellipse at 50% -20%, rgba(0, 240, 255, 0.15), transparent 55%),
+    var(--bg);
+  color: #e0d8ff;
+  font-family: var(--mono);
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
   user-select: none;
+  overflow: hidden;
+}
+
+/* Rejilla en perspectiva de fondo */
+body::before {
+  content: '';
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 55%;
+  background-image:
+    linear-gradient(rgba(255, 43, 214, 0.35) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 43, 214, 0.35) 1px, transparent 1px);
+  background-size: 60px 60px;
+  transform: perspective(400px) rotateX(65deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+  animation: grid-move 4s linear infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes grid-move {
+  from { background-position: 0 0; }
+  to   { background-position: 0 60px; }
+}
+
+/* Scanlines CRT */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.25) 3px
+  );
+  pointer-events: none;
+  z-index: 10;
 }
 
 .wrapper {
@@ -43,73 +98,98 @@ body {
 
 #board {
   display: block;
-  border: 1px solid #2a2a3a;
-  background: #1a1a25;
-  border-radius: 4px;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+  border: 2px solid var(--cyan);
+  background:
+    linear-gradient(180deg, rgba(0, 240, 255, 0.04), rgba(255, 43, 214, 0.06)),
+    #0a0418;
+  box-shadow:
+    0 0 12px rgba(0, 240, 255, 0.7),
+    0 0 40px rgba(0, 240, 255, 0.25),
+    inset 0 0 30px rgba(255, 43, 214, 0.15);
 }
 
 /* ---- Panel lateral ---- */
 .panel {
-  width: 160px;
+  width: 170px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding-top: 4px;
+  gap: 16px;
 }
 
 .panel-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-left: 3px solid var(--magenta);
+  box-shadow: inset 0 0 12px rgba(255, 43, 214, 0.12);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
 }
 
 .label {
   font-size: 10px;
-  letter-spacing: 2px;
-  color: #555570;
-  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--magenta);
+  font-weight: 700;
+  text-shadow: 0 0 4px rgba(255, 43, 214, 0.7);
+}
+
+.label::before {
+  content: '> ';
+  color: var(--dim);
 }
 
 .value {
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--mono);
   font-size: 26px;
   font-weight: 700;
-  color: #7aa2f7;
+  color: var(--yellow);
   letter-spacing: 1px;
+  text-shadow: 0 0 6px rgba(245, 255, 58, 0.8), 0 0 16px rgba(245, 255, 58, 0.35);
 }
 
 #next-canvas {
   display: block;
-  border: 1px solid #2a2a3a;
-  background: #1a1a25;
-  border-radius: 4px;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  background: #0a0418;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
 }
 
 /* ---- Controles ---- */
+.controls {
+  border-left-color: var(--cyan);
+}
+
+.controls .label {
+  color: var(--cyan);
+  text-shadow: 0 0 4px rgba(0, 240, 255, 0.7);
+}
+
 .controls ul {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 4px;
 }
 
 .controls li {
-  font-size: 12px;
-  color: #888;
+  font-size: 11px;
+  color: #a99bd6;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
 kbd {
-  background: #22223a;
-  border: 1px solid #3a3a5a;
-  border-radius: 3px;
+  background: transparent;
+  border: 1px solid var(--cyan);
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 10px;
   font-family: inherit;
-  color: #aaa;
+  color: var(--cyan);
+  box-shadow: 0 0 4px rgba(0, 240, 255, 0.5);
 }
 
 /* ---- Overlay ---- */
@@ -119,9 +199,9 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(10, 10, 20, 0.75);
-  backdrop-filter: blur(4px);
-  border-radius: 4px;
+  background: rgba(7, 2, 15, 0.8);
+  backdrop-filter: blur(3px);
+  z-index: 5;
 }
 
 .overlay.hidden {
@@ -132,37 +212,56 @@ kbd {
   text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   align-items: center;
+  padding: 28px 36px;
+  border: 1px solid var(--magenta);
+  background: rgba(13, 6, 32, 0.9);
+  box-shadow: 0 0 20px rgba(255, 43, 214, 0.5);
 }
 
 #overlay-title {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: 4px;
-  color: #e57373;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: var(--magenta);
+  text-shadow:
+    2px 0 var(--cyan),
+    -2px 0 rgba(255, 43, 214, 0.6),
+    0 0 18px var(--magenta);
+  animation: flicker 2s infinite;
+}
+
+@keyframes flicker {
+  0%, 19%, 21%, 62%, 64%, 100% { opacity: 1; }
+  20%, 63% { opacity: 0.4; }
 }
 
 #overlay-score {
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--mono);
   font-size: 14px;
-  color: #7aa2f7;
+  color: var(--yellow);
+  text-shadow: 0 0 6px rgba(245, 255, 58, 0.7);
 }
 
 #restart-btn {
   margin-top: 8px;
-  background: #7aa2f7;
-  color: #0f0f17;
-  border: none;
-  border-radius: 6px;
+  background: transparent;
+  color: var(--cyan);
+  border: 2px solid var(--cyan);
   padding: 10px 28px;
+  font-family: var(--mono);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  letter-spacing: 1px;
-  transition: background 0.15s;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.5), inset 0 0 10px rgba(0, 240, 255, 0.2);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  transition: background 0.15s, color 0.15s;
 }
 
 #restart-btn:hover {
-  background: #9bbdff;
+  background: var(--cyan);
+  color: var(--bg);
 }
