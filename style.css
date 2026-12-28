@@ -71,51 +71,23 @@ body::after {
 }
 
 .wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stage {
   position: relative;
 }
 
-.logo {
-  position: relative;
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: 6px;
+.title {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 8px;
   text-align: center;
-  margin-bottom: 16px;
-  color: var(--cyan);
-  text-shadow: 0 0 6px var(--cyan), 0 0 20px rgba(0, 240, 255, 0.6);
-}
-
-.logo span {
-  color: var(--magenta);
-  text-shadow: 0 0 6px var(--magenta), 0 0 20px rgba(255, 43, 214, 0.6);
-}
-
-.logo::before,
-.logo::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  opacity: 0.8;
-  pointer-events: none;
-}
-
-.logo::before {
-  color: var(--magenta);
-  animation: glitch 3s infinite steps(1);
-  clip-path: inset(0 0 60% 0);
-}
-
-.logo::after {
-  color: var(--cyan);
-  animation: glitch 2.5s infinite reverse steps(1);
-  clip-path: inset(55% 0 0 0);
-}
-
-@keyframes glitch {
-  0%, 88%, 100% { transform: translate(0); opacity: 0; }
-  90% { transform: translate(-3px, 1px); opacity: 0.8; }
-  93% { transform: translate(3px, -1px); opacity: 0.8; }
-  96% { transform: translate(-1px, 0); opacity: 0.8; }
+  color: #7aa2f7;
+  margin-bottom: 20px;
+  text-shadow: 0 0 20px rgba(122, 162, 247, 0.4);
 }
 
 .game-container {
