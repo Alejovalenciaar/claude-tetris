@@ -67,7 +67,11 @@ jobs:
             1. Lee CLAUDE.md y el código relacionado con el issue.
             2. Elige los labels que apliquen claramente, normalmente 1 o 2. Si falta
                información esencial para actuar, incluye "question".
-            3. Escribe el diagnóstico en español, en Markdown, conciso. Servirá de base
+            3. Escribe el diagnóstico en español, conciso. Se publica tal cual como comentario,
+               así que debe ser Markdown válido para GitHub (GitHub Flavored Markdown):
+               saltos de línea reales, línea en blanco antes y después de títulos, listas y
+               bloques de código, y código en bloques con su lenguaje (```js). No uses HTML
+               ni envuelvas todo el diagnóstico en un bloque de código. Servirá de base
                para implementar la solución después. Usa estas secciones:
                - ### Resumen: qué se pide o qué falla.
                - ### Causa / contexto: qué hace hoy el código, con referencias `archivo:línea`.
