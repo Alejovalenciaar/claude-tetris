@@ -6,12 +6,16 @@
   <title>Claude Tetris</title>
   <meta name="color-scheme" content="dark light" />
   <script>
-    // Aplica el tema antes de pintar para evitar parpadeo
+    // Aplica el tema y el skin antes de pintar para evitar parpadeo
     (function () {
       var saved = null;
       try { saved = localStorage.getItem('theme'); } catch (e) {}
       var light = saved ? saved === 'light' : window.matchMedia('(prefers-color-scheme: light)').matches;
       document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      var skin = null;
+      try { skin = localStorage.getItem('skin'); } catch (e) {}
+      if (['retro', 'neon', 'pastel', 'pixel'].indexOf(skin) < 0) skin = light ? 'retro' : 'neon';
+      document.documentElement.dataset.skin = skin;
     })();
   </script>
   <link rel="stylesheet" href="style.css" />
@@ -20,7 +24,18 @@
   <div class="wrapper">
     <div class="title-bar">
       <h1 class="title">CLAUDE TETRIS</h1>
-      <button id="theme-toggle" type="button" aria-pressed="false">Modo claro</button>
+      <div class="title-tools">
+        <button id="theme-toggle" type="button" aria-pressed="false">Modo claro</button>
+        <div class="skin-picker">
+          <label for="skin-select">Skin</label>
+          <select id="skin-select">
+            <option value="retro">Retro</option>
+            <option value="neon">Neon</option>
+            <option value="pastel">Pastel</option>
+            <option value="pixel">Pixel art</option>
+          </select>
+        </div>
+      </div>
     </div>
 
     <div class="stage">
