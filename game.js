@@ -114,6 +114,7 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const pauseMenu = document.getElementById('pause-menu');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let pendingPowers, pendingSingles, freezeLeft, flashCells, flashLeft;
@@ -121,6 +122,9 @@ let combo;       // turnos consecutivos limpiando líneas; es también el multip
 let b2b;         // la última limpieza fue "difícil" (Tetris o T-spin)
 let rotatedLast; // el último movimiento de la pieza fue una rotación (para T-spin)
 let popup;       // { texts, left } mensaje flotante sobre el tablero
+// Teclas pulsadas con la partida en marcha. La repetición de cualquier otra
+// (mantenida desde antes de reanudar o reiniciar) se ignora hasta soltarla.
+const liveKeys = new Set();
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -606,22 +610,35 @@ function toggleMute() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  overlay.dataset.mode = 'gameover';
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+}
+
+// Al volver al juego: olvida las teclas mantenidas y quita el foco del botón
+// pulsado, para que Espacio o Enter no lo activen de nuevo
+function releaseInput() {
+  liveKeys.clear();
+  document.activeElement?.blur();
 }
 
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    releaseInput();
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
+    overlay.dataset.mode = 'pause';
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
+    // foco en el menú y no en un botón: un Espacio tardío no debe reanudar
+    pauseMenu.focus();
   }
 }
 
@@ -646,6 +663,7 @@ function loop(ts) {
 }
 
 function init() {
+  releaseInput();
   board = createBoard();
   score = 0;
   lines = 0;
@@ -672,10 +690,20 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select')) return;
   if (e.code === 'KeyM') toggleMute();
   unlockAudio();
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
+  if (paused || gameOver) {
+    // Enter mantenido no debe pulsar un botón del menú una y otra vez
+    if (e.repeat && e.key === 'Enter') e.preventDefault();
+    return;
+  }
+  if (!e.repeat) liveKeys.add(e.code);
+  else if (!liveKeys.has(e.code)) return;
   switch (e.code) {
     case 'ArrowLeft':
       moveBy(-1, 0);
@@ -699,6 +727,8 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+document.getElementById('resume-btn').addEventListener('click', togglePause);
+document.getElementById('pause-restart-btn').addEventListener('click', init);
 
 // ---- Tema claro / oscuro ----
 const themeBtn = document.getElementById('theme-toggle');

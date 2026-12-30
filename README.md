@@ -48,7 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Combos, T-spin, B2B y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonus](#combos-y-bonus)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (reanudar, reiniciar y ver controles) y **Game Over** con opción de reinicio.
 
 ---
 
@@ -91,8 +91,10 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
 | `M`       | Activar / silenciar el sonido     |
+
+El **menú de pausa** ofrece _Reanudar_, _Reiniciar_ y _Ver controles_. Mientras está abierto la partida no recibe teclas, y al volver se ignoran las que sigan pulsadas hasta que las sueltes.
 
 ---
 
@@ -135,7 +137,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** (con su menú) y **GAME OVER**; `data-mode` indica cuál se muestra.
 
 ### 2. `style.css`
 
