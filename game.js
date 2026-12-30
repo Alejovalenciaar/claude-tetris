@@ -13,6 +13,7 @@ const COLORS_DARK = [
   '#ff2b6d', // Z - rosa/rojo
   '#8fb4ff', // J - azul pálido
   '#ff8a00', // L - naranja
+  '#c0c8d8', // Tuerca - acero
 ];
 
 const COLORS_LIGHT = [
@@ -24,6 +25,7 @@ const COLORS_LIGHT = [
   '#e03131', // Z
   '#3b6fd4', // J
   '#e8590c', // L
+  '#5c6675', // Tuerca
 ];
 
 let COLORS = COLORS_DARK;
@@ -39,6 +41,7 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8,8,8],[8,0,8],[8,8,8]],                  // Tuerca (hueco central)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -62,7 +65,7 @@ function createBoard() {
 }
 
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
