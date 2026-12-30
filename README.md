@@ -47,6 +47,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Combos, T-spin, B2B y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonus](#combos-y-bonus)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Nivel inicial** (1–10) elegible en el menú de pausa o de Game Over; se guarda y se aplica en la próxima partida.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -152,7 +153,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel es `startLevel + floor(lines / 10)`, donde `startLevel` es el nivel inicial elegido (guardado en `localStorage.startLevel`); la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -215,7 +216,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
 | `PENTOMINO_CHANCE` | Probabilidad de pentominó            | `0.1`                 |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
-| `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `MAX_START_LEVEL` | Nivel inicial máximo del selector     | `10`                  |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

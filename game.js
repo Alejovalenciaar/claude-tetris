@@ -100,6 +100,8 @@ const B2B_FACTOR = 1.5;
 const PERFECT_CLEAR_BONUS = 2000;
 const POPUP_MS = 1200;
 
+const MAX_START_LEVEL = 10;
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -114,12 +116,14 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const startLevelEl = document.getElementById('start-level');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let pendingPowers, pendingSingles, freezeLeft, flashCells, flashLeft;
 let combo;       // turnos consecutivos limpiando líneas; es también el multiplicador
 let b2b;         // la última limpieza fue "difícil" (Tetris o T-spin)
 let rotatedLast; // el último movimiento de la pieza fue una rotación (para T-spin)
+let startLevel;  // nivel con el que empezó esta partida; el del selector es para la próxima
 let popup;       // { texts, left } mensaje flotante sobre el tablero
 
 function createBoard() {
@@ -311,6 +315,10 @@ function scoreClear(cleared, tspin) {
   else playNotes([0, 4]);
 }
 
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
 function clearLines(tspin) {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -329,8 +337,8 @@ function clearLines(tspin) {
     lines += cleared;
     flashLeft = FLASH_MS;
     scoreClear(cleared, tspin);
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = dropIntervalFor(level);
   } else if (tspin) {
     const points = TSPIN_SCORES[0] * level;
     score += points;
@@ -615,6 +623,8 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    startLevelEl.blur();
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
@@ -649,10 +659,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  startLevel = Number(startLevelEl.value);
+  level = startLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   pendingPowers = 0;
   pendingSingles = 0;
@@ -666,12 +677,14 @@ function init() {
   next = randomPiece();
   spawn();
   updateHUD();
+  startLevelEl.blur(); // que las teclas vuelvan al juego
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.matches?.('input, select')) return;
   if (e.code === 'KeyM') toggleMute();
   unlockAudio();
   if (e.code === 'KeyP') { togglePause(); return; }
@@ -699,6 +712,30 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// ---- Nivel inicial ----
+function storedStartLevel() {
+  let n = 1;
+  try { n = Number(localStorage.getItem('startLevel')); } catch (e) {}
+  return Number.isInteger(n) && n >= 1 && n <= MAX_START_LEVEL ? n : 1;
+}
+
+for (let n = 1; n <= MAX_START_LEVEL; n++) startLevelEl.add(new Option(n, n));
+startLevelEl.value = storedStartLevel();
+
+// Con ratón se suelta el foco al elegir para que P funcione; con teclado se conserva
+let startLevelByPointer = false;
+startLevelEl.addEventListener('pointerdown', () => { startLevelByPointer = true; });
+startLevelEl.addEventListener('keydown', e => {
+  startLevelByPointer = false;
+  // Cerrar la lista sin cambiar de nivel no emite change: Escape o una letra sueltan
+  // el foco (sin actuar sobre el juego) y la siguiente pulsación ya llega al juego
+  if (e.code === 'Escape' || e.code.startsWith('Key')) startLevelEl.blur();
+});
+startLevelEl.addEventListener('change', () => {
+  try { localStorage.setItem('startLevel', startLevelEl.value); } catch (e) {}
+  if (startLevelByPointer) startLevelEl.blur();
+});
 
 // ---- Tema claro / oscuro ----
 const themeBtn = document.getElementById('theme-toggle');
