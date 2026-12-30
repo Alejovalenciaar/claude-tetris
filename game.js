@@ -4,7 +4,7 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
+const COLORS_DARK = [
   null,
   '#00f0ff', // I - cyan neón
   '#f5ff3a', // O - amarillo ácido
@@ -14,6 +14,21 @@ const COLORS = [
   '#8fb4ff', // J - azul pálido
   '#ff8a00', // L - naranja
 ];
+
+const COLORS_LIGHT = [
+  null,
+  '#0b8fa3', // I
+  '#e0a800', // O
+  '#8e3fd1', // T
+  '#2f9e44', // S
+  '#e03131', // Z
+  '#3b6fd4', // J
+  '#e8590c', // L
+];
+
+let COLORS = COLORS_DARK;
+let lightTheme = false;
+let gridColor = 'rgba(0, 240, 255, 0.08)';
 
 const PIECES = [
   null,
@@ -162,6 +177,13 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   const px = x * size + 2, py = y * size + 2, s = size - 4;
   const a = alpha ?? 1;
   context.save();
+  if (lightTheme && a >= 1) {
+    // estilo plano: relleno sólido sin glow
+    context.fillStyle = color;
+    context.fillRect(px, py, s, s);
+    context.restore();
+    return;
+  }
   if (a < 1) {
     // ghost: solo contorno punteado
     context.globalAlpha = 0.5;
@@ -192,7 +214,7 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.08)';
+  ctx.strokeStyle = gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -323,5 +345,38 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+// ---- Tema claro / oscuro ----
+const themeBtn = document.getElementById('theme-toggle');
+const lightQuery = window.matchMedia('(prefers-color-scheme: light)');
+
+function storedTheme() {
+  try { return localStorage.getItem('theme'); } catch (e) { return null; }
+}
+
+function applyTheme(theme) {
+  lightTheme = theme === 'light';
+  document.documentElement.dataset.theme = theme;
+  COLORS = lightTheme ? COLORS_LIGHT : COLORS_DARK;
+  gridColor = lightTheme ? 'rgba(0, 0, 0, 0.1)' : 'rgba(0, 240, 255, 0.08)';
+  themeBtn.textContent = lightTheme ? 'Modo oscuro' : 'Modo claro';
+  themeBtn.setAttribute('aria-pressed', String(lightTheme));
+  // repintar aunque el juego esté en pausa o terminado
+  if (current && next) { draw(); drawNext(); }
+}
+
+themeBtn.addEventListener('click', () => {
+  const theme = lightTheme ? 'dark' : 'light';
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+  applyTheme(theme);
+  themeBtn.blur(); // evita que Space active el botón durante la partida
+});
+
+// Seguir el cambio del sistema solo si el usuario no eligió manualmente
+lightQuery.addEventListener('change', e => {
+  if (!storedTheme()) applyTheme(e.matches ? 'light' : 'dark');
+});
+
+applyTheme(storedTheme() || (lightQuery.matches ? 'light' : 'dark'));
 
 init();
