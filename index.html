@@ -48,7 +48,7 @@
 
         <div class="panel-section">
           <span class="label">POWER-UP</span>
-          <span id="power-status"></span>
+          <span id="power-status">&nbsp;</span>
         </div>
 
         <div class="panel-section controls">
@@ -64,10 +64,11 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <div id="overlay" class="overlay" data-mode="start">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
+        <p id="overlay-title">TETRIS</p>
         <p id="overlay-score"></p>
+        <button id="start-btn" type="button">Jugar</button>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

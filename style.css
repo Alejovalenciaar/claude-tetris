@@ -68,6 +68,7 @@
 :root[data-theme="light"] #overlay-score,
 :root[data-theme="light"] kbd { text-shadow: none; box-shadow: none; }
 :root[data-theme="light"] #overlay-title { animation: none; }
+:root[data-theme="light"] #start-btn,
 :root[data-theme="light"] #restart-btn { box-shadow: none; }
 :root[data-theme="light"] .panel-section { clip-path: none; border: 1px solid #dee2e6; border-left: 3px solid var(--magenta); }
 :root[data-theme="light"] .controls { border-left-color: var(--cyan); }
@@ -358,6 +359,7 @@ kbd {
   text-shadow: 0 0 6px rgba(245, 255, 58, 0.7);
 }
 
+#start-btn,
 #restart-btn {
   margin-top: 8px;
   background: transparent;
@@ -375,7 +377,15 @@ kbd {
   transition: background 0.15s, color 0.15s;
 }
 
+#start-btn:hover,
 #restart-btn:hover {
   background: var(--cyan);
   color: var(--bg);
+}
+
+/* Cada modo del overlay (start, pause, gameover) muestra solo lo suyo */
+.overlay:not([data-mode="start"]) #start-btn,
+.overlay[data-mode="start"] #restart-btn,
+.overlay[data-mode="start"] #overlay-score {
+  display: none;
 }

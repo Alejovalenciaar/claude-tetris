@@ -114,6 +114,7 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const startBtn = document.getElementById('start-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 let pendingPowers, pendingSingles, freezeLeft, flashCells, flashLeft;
@@ -606,13 +607,14 @@ function toggleMute() {
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
+  overlay.dataset.mode = 'gameover';
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
 
 function togglePause() {
-  if (gameOver) return;
+  if (!current || gameOver) return; // sin current: pantalla de inicio
   paused = !paused;
   if (!paused) {
     overlay.classList.add('hidden');
@@ -620,6 +622,7 @@ function togglePause() {
     loop(lastTime);
   } else {
     cancelAnimationFrame(animId);
+    overlay.dataset.mode = 'pause';
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
     overlay.classList.remove('hidden');
@@ -676,7 +679,7 @@ document.addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleMute();
   unlockAudio();
   if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  if (!current || paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
       moveBy(-1, 0);
@@ -700,6 +703,14 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+startBtn.addEventListener('click', () => {
+  startBtn.blur(); // evita que Space vuelva a activar el botón durante la partida
+  init();
+});
+// Un clic fuera o en el botón de tema quita el foco: devolverlo a Jugar
+document.addEventListener('click', () => {
+  if (!current && document.activeElement === document.body) startBtn.focus();
+});
 
 // ---- Tema claro / oscuro ----
 const themeBtn = document.getElementById('theme-toggle');
@@ -718,6 +729,7 @@ function applyTheme(theme) {
   themeBtn.setAttribute('aria-pressed', String(lightTheme));
   // repintar aunque el juego esté en pausa o terminado
   if (current && next) { draw(); drawNext(); }
+  else { ctx.clearRect(0, 0, canvas.width, canvas.height); drawGrid(); } // pantalla de inicio
 }
 
 themeBtn.addEventListener('click', () => {
@@ -735,4 +747,4 @@ lightQuery.addEventListener('change', e => {
 applyTheme(storedTheme() || (lightQuery.matches ? 'light' : 'dark'));
 
 updateSoundLabel();
-init();
+startBtn.focus(); // Enter o Space pulsan Jugar sin usar el ratón

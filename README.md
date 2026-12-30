@@ -48,6 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Combos, T-spin, B2B y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonus](#combos-y-bonus)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
+- **Pantalla de inicio**: la partida no empieza hasta pulsar **Jugar** (clic, `Enter` o `Espacio`).
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -135,7 +136,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la **pantalla de inicio**, **PAUSA** y **GAME OVER**; `data-mode` (`start`, `pause`, `gameover`) indica cuál se muestra.
 
 ### 2. `style.css`
 
@@ -158,6 +159,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga de la página → pantalla de inicio (rejilla vacía, sin bucle)
+        ↓ botón Jugar
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
