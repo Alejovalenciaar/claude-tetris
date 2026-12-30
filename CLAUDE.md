@@ -33,4 +33,3 @@ Three files: `index.html` (DOM: `#board` canvas, side panel, `#overlay`), `style
 ## Gotchas
 
 - Changing `COLS`/`ROWS`/`BLOCK` requires updating `<canvas id="board">` width/height in `index.html` (`COLS×BLOCK` × `ROWS×BLOCK`). Next-piece canvas is 120×120 (4 cells × 30px, hardcoded `NB` in `drawNext`).
-- Known issues in current code: resuming from pause doesn't re-hide the overlay.
