@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Power-ups](#power-ups)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -42,6 +43,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -89,6 +91,22 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Power-ups
+
+Cada 5 líneas aparece en `NEXT` un bloque especial de 1×1, elegido al azar. Su efecto se activa al aterrizar y el bloque desaparece.
+
+| Power-up    | Efecto                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| 💣 Bomba    | Destruye el área 3×3 centrada en donde aterriza                                                 |
+| ⚡ Rayo     | Limpia la fila y la columna completas                                                           |
+| 🎨 Tinte    | Convierte en comodines (★) los bloques del color que tiene debajo, o del más abundante si no hay |
+| ⬇️ Gravedad | Compacta los huecos de todas las columnas                                                       |
+| ❄️ Congelar | Pausa la caída automática 5 s; puedes seguir moviendo la pieza                                  |
+
+Cada **comodín** cubre un hueco de su fila: la fila se limpia si tiene tantos comodines como huecos, o más. Bomba y Rayo dan 10 puntos por bloque destruido × nivel.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -109,7 +127,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–8) que identifica la pieza.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–8 para las piezas, 9 para el comodín).
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -174,8 +192,10 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 14 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
+| `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).

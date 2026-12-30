@@ -14,6 +14,12 @@ const COLORS_DARK = [
   '#8fb4ff', // J - azul pálido
   '#ff8a00', // L - naranja
   '#c0c8d8', // Tuerca - acero
+  '#ffffff', // Comodín
+  '#ff5a1f', // Bomba
+  '#ffe600', // Rayo
+  '#ff2bd6', // Tinte
+  '#7dff9b', // Gravedad
+  '#5ad1ff', // Congelar
 ];
 
 const COLORS_LIGHT = [
@@ -26,6 +32,12 @@ const COLORS_LIGHT = [
   '#3b6fd4', // J
   '#e8590c', // L
   '#5c6675', // Tuerca
+  '#343a40', // Comodín
+  '#f76707', // Bomba
+  '#6741d9', // Rayo
+  '#c2255c', // Tinte
+  '#2b8a3e', // Gravedad
+  '#1864ab', // Congelar
 ];
 
 let COLORS = COLORS_DARK;
@@ -46,6 +58,22 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// ---- Power-ups ----
+// Los tipos continúan tras los de PIECES para que también indexen COLORS.
+const WILD = 9; // comodín: solo existe en el tablero (lo crea Tinte)
+const BOMB = 10, BOLT = 11, TINT = 12, GRAVITY = 13, FREEZE = 14;
+const POWERS = {
+  [BOMB]:    { name: 'Bomba',    icon: '💣' },
+  [BOLT]:    { name: 'Rayo',     icon: '⚡' },
+  [TINT]:    { name: 'Tinte',    icon: '🎨' },
+  [GRAVITY]: { name: 'Gravedad', icon: '⬇️' },
+  [FREEZE]:  { name: 'Congelar', icon: '❄️' },
+};
+const POWER_EVERY = 5;     // líneas entre power-ups
+const FREEZE_MS = 5000;
+const FLASH_MS = 350;
+const POWER_BLOCK_SCORE = 10; // por bloque destruido, × nivel
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -53,12 +81,14 @@ const nextCtx = nextCanvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
+const powerEl = document.getElementById('power-status');
 const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let pendingPowers, freezeLeft, flashCells, flashLeft;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -68,6 +98,12 @@ function randomPiece() {
   const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+function randomPower() {
+  const types = Object.keys(POWERS).map(Number);
+  const type = types[Math.floor(Math.random() * types.length)];
+  return { type, shape: [[type]], x: Math.floor(COLS / 2), y: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -111,10 +147,83 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+// Vacía la celda si está dentro del tablero; devuelve 1 si había un bloque
+function destroyCell(r, c) {
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return 0;
+  flashCells.push([r, c]);
+  const had = board[r][c] ? 1 : 0;
+  board[r][c] = 0;
+  return had;
+}
+
+// Color bajo la pieza; si no hay (suelo o comodín), el más abundante
+function tintTarget(x, y) {
+  const below = y + 1 < ROWS ? board[y + 1][x] : 0;
+  if (below && below !== WILD) return below;
+  const counts = {};
+  for (const v of board.flat())
+    if (v && v !== WILD) counts[v] = (counts[v] || 0) + 1;
+  const colors = Object.keys(counts).map(Number);
+  return colors.length ? colors.reduce((a, b) => (counts[b] > counts[a] ? b : a)) : 0;
+}
+
+function applyPower({ type, x, y }) {
+  flashCells = [];
+  flashLeft = FLASH_MS;
+  let destroyed = 0;
+  switch (type) {
+    case BOMB:
+      for (let r = y - 1; r <= y + 1; r++)
+        for (let c = x - 1; c <= x + 1; c++)
+          destroyed += destroyCell(r, c);
+      break;
+    case BOLT:
+      for (let c = 0; c < COLS; c++) destroyed += destroyCell(y, c);
+      for (let r = 0; r < ROWS; r++) destroyed += destroyCell(r, x);
+      // la fila desaparece y baja lo que tenía encima
+      board.splice(y, 1);
+      board.unshift(new Array(COLS).fill(0));
+      break;
+    case TINT: {
+      const target = tintTarget(x, y);
+      if (!target) break;
+      for (let r = 0; r < ROWS; r++)
+        for (let c = 0; c < COLS; c++)
+          if (board[r][c] === target) {
+            board[r][c] = WILD;
+            flashCells.push([r, c]);
+          }
+      break;
+    }
+    case GRAVITY:
+      for (let c = 0; c < COLS; c++) {
+        const blocks = board.map(row => row[c]).filter(Boolean);
+        const gaps = ROWS - blocks.length;
+        for (let r = 0; r < ROWS; r++) {
+          const v = r < gaps ? 0 : blocks[r - gaps];
+          if (v && v !== board[r][c]) flashCells.push([r, c]);
+          board[r][c] = v;
+        }
+      }
+      break;
+    case FREEZE:
+      freezeLeft = FREEZE_MS;
+      break;
+  }
+  score += destroyed * POWER_BLOCK_SCORE * level;
+}
+
+// Cada comodín cubre un hueco de su fila
+function isRowComplete(row) {
+  const gaps = row.filter(v => v === 0).length;
+  const wilds = row.filter(v => v === WILD).length;
+  return gaps <= wilds;
+}
+
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(v => v !== 0)) {
+    if (isRowComplete(board[r])) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -122,8 +231,10 @@ function clearLines() {
     }
   }
   if (cleared) {
+    pendingPowers += Math.floor((lines + cleared) / POWER_EVERY) - Math.floor(lines / POWER_EVERY);
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
+    // Gravedad y Tinte pueden completar más de 4 líneas a la vez
+    score += (LINE_SCORES[cleared] || LINE_SCORES[4] + (cleared - 4) * 300) * level;
     level = Math.floor(lines / 10) + 1;
     dropInterval = Math.max(100, 1000 - (level - 1) * 90);
     updateHUD();
@@ -154,14 +265,21 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (POWERS[current.type]) applyPower(current);
+  else merge();
   clearLines();
   spawn();
+  updateHUD();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (pendingPowers > 0) {
+    pendingPowers--;
+    next = randomPower();
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -172,6 +290,29 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  updatePowerStatus();
+}
+
+function updatePowerStatus() {
+  const power = POWERS[current.type] || POWERS[next.type];
+  let text;
+  if (freezeLeft > 0) text = `❄️ ${(freezeLeft / 1000).toFixed(1)} s`;
+  else if (power) text = `${power.icon} ${power.name}`;
+  else {
+    const left = POWER_EVERY - (lines % POWER_EVERY);
+    text = left === 1 ? 'en 1 línea' : `en ${left} líneas`;
+  }
+  if (powerEl.textContent !== text) powerEl.textContent = text;
+}
+
+function drawIcon(context, x, y, icon, size) {
+  context.globalAlpha = 1;
+  context.shadowBlur = 0;
+  context.fillStyle = '#ffffff';
+  context.font = `${Math.round(size * 0.55)}px sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(icon, (x + 0.5) * size, (y + 0.5) * size + 1);
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -179,11 +320,13 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   const color = COLORS[colorIndex];
   const px = x * size + 2, py = y * size + 2, s = size - 4;
   const a = alpha ?? 1;
+  const icon = colorIndex === WILD ? '★' : POWERS[colorIndex]?.icon;
   context.save();
   if (lightTheme && a >= 1) {
     // estilo plano: relleno sólido sin glow
     context.fillStyle = color;
     context.fillRect(px, py, s, s);
+    if (icon) drawIcon(context, x, y, icon, size);
     context.restore();
     return;
   }
@@ -207,6 +350,11 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   context.strokeStyle = color;
   context.lineWidth = 2;
   context.strokeRect(px + 1, py + 1, s - 2, s - 2);
+  if (icon) {
+    drawIcon(context, x, y, icon, size);
+    context.restore();
+    return;
+  }
   // núcleo brillante
   context.shadowBlur = 0;
   context.fillStyle = color;
@@ -253,6 +401,15 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+
+  // destello de las celdas afectadas por un power-up
+  if (flashLeft > 0) {
+    ctx.save();
+    ctx.globalAlpha = 0.6 * (flashLeft / FLASH_MS);
+    ctx.fillStyle = lightTheme ? '#ffd43b' : '#ffffff';
+    for (const [r, c] of flashCells) ctx.fillRect(c * BLOCK, r * BLOCK, BLOCK, BLOCK);
+    ctx.restore();
+  }
 }
 
 function drawNext() {
@@ -291,7 +448,14 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  if (flashLeft > 0) flashLeft -= dt;
+  if (freezeLeft > 0) {
+    // congelado: no hay caída automática, pero el jugador sigue moviendo
+    freezeLeft = Math.max(0, freezeLeft - dt);
+    updatePowerStatus();
+  } else {
+    dropAccum += dt;
+  }
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -313,6 +477,10 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  pendingPowers = 0;
+  freezeLeft = 0;
+  flashCells = [];
+  flashLeft = 0;
   lastTime = performance.now();
   next = randomPiece();
   spawn();

@@ -239,6 +239,12 @@ body::after {
   text-shadow: 0 0 6px rgba(245, 255, 58, 0.8), 0 0 16px rgba(245, 255, 58, 0.35);
 }
 
+#power-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 #next-canvas {
   display: block;
   border: 1px solid var(--next-border);
