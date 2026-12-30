@@ -19,6 +19,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Controles](#controles)
   - [Power-ups](#power-ups)
   - [Combos y bonus](#combos-y-bonus)
+  - [Skins](#skins)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -48,6 +49,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Combos, T-spin, B2B y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonus](#combos-y-bonus)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
+- **Skins**: Retro, Neon, Pastel y Pixel art (ver [Skins](#skins)).
 - **Pausa** y **Game Over** con opción de reinicio.
 
 ---
@@ -125,6 +127,23 @@ Puntos por limpieza = `(base × B2B × combo + Perfect Clear) × nivel`
 
 ---
 
+## Skins
+
+El selector **Skin**, junto al botón de modo claro/oscuro, cambia el aspecto al instante, también en pausa:
+
+| Skin      | Aspecto                                           |
+| --------- | ------------------------------------------------- |
+| Retro     | Bloques cuadrados de color plano                  |
+| Neon      | Tablero negro y bloques con brillo (`shadowBlur`) |
+| Pastel    | Colores suaves y esquinas redondeadas             |
+| Pixel art | Textura de píxeles dibujada sobre cada bloque     |
+
+El modo claro/oscuro cambia la página; el skin cambia bloques, tablero y acentos. La elección se guarda en `localStorage.skin`. Sin elección guardada, el modo oscuro usa Neon y el claro, Retro.
+
+Para añadir un skin: una entrada en `SKINS` (`game.js`) con su función `draw` y sus aspectos `dark` y `light`, una `<option>` y su nombre en el script inicial de `index.html`, y su bloque `data-skin` en `style.css`.
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -153,7 +172,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
-- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja como contorno punteado.
 
 ### Flujo del juego
 
@@ -210,7 +229,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 18 colores            |
+| `SKINS`        | Paletas (18 colores), rejilla y dibujo   | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
 | `PENTOMINO_CHANCE` | Probabilidad de pentominó            | `0.1`                 |
