@@ -19,6 +19,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Controles](#controles)
   - [Power-ups](#power-ups)
   - [Combos y bonus](#combos-y-bonus)
+  - [Records](#records)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -49,6 +50,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Records locales**: top 5 con nombre, mejor combo y máximo de líneas (ver [Records](#records)).
 
 ---
 
@@ -122,6 +124,17 @@ Puntos por limpieza = `(base × B2B × combo + Perfect Clear) × nivel`
 | T-spin        | Base 400 / 800 / 1200 / 1600 con 0 / 1 / 2 / 3 líneas. La T debe terminar con un giro y tener 3 de sus 4 esquinas ocupadas |
 | B2B           | ×1.5 si dos limpiezas seguidas son Tetris o T-spin; una limpieza normal corta la cadena                                 |
 | Perfect Clear | +2000 si el tablero queda vacío al limpiar líneas                                                                       |
+
+---
+
+## Records
+
+Las 5 mejores puntuaciones se guardan en el navegador (`localStorage`) y se muestran al terminar la partida.
+
+- Si tu puntuación entra en el top, su fila aparece resaltada y puedes escribir tu nombre (máx. 12 caracteres; `Jugador` si lo dejas vacío). `Enter` o **Guardar** lo confirman.
+- Si reinicias sin guardar, se guarda con el nombre que haya escrito.
+- El mejor combo y el máximo de líneas en una partida se guardan siempre, aunque la puntuación no entre en el top.
+- **Borrar records** elimina todo, previa confirmación, incluida la puntuación de la partida recién terminada.
 
 ---
 

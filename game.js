@@ -288,6 +288,7 @@ function scoreClear(cleared, tspin) {
   const isB2B = difficult && b2b;
   const perfect = board.every(row => row.every(v => v === 0));
   combo++;
+  updateBest();
   b2b = difficult;
 
   let base;
@@ -603,11 +604,127 @@ function toggleMute() {
   updateSoundLabel();
 }
 
+// ---- Records ----
+const MAX_RECORDS = 5;
+const NAME_MAX = 12;
+const recordsBody = document.getElementById('records-body');
+const recordsBest = document.getElementById('records-best');
+const recordForm = document.getElementById('record-form');
+const recordName = document.getElementById('record-name');
+const recordsResetBtn = document.getElementById('records-reset');
+
+function readJSON(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+}
+
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+
+function cleanName(name) {
+  return [...name.trim()].slice(0, NAME_MAX).join('').trim() || 'Jugador';
+}
+
+function loadRecords() {
+  const data = readJSON('records');
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter(r => r && typeof r.name === 'string' && Number.isFinite(r.score) && r.score > 0)
+    .map(r => ({ name: cleanName(r.name), score: r.score }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_RECORDS);
+}
+
+function loadBest() {
+  const data = readJSON('recordsBest');
+  const count = v => (Number.isInteger(v) && v > 0 ? v : 0);
+  return { combo: count(data?.combo), lines: count(data?.lines) };
+}
+
+let records = loadRecords();
+let best = loadBest();      // mejor combo y máximo de líneas en una partida
+let currentRecord = null;   // entrada de la última partida, para resaltarla
+let recordPending = false;  // currentRecord aún espera el nombre del jugador
+
+// Se guarda en cada limpieza: así cuenta aunque la partida se abandone
+function updateBest() {
+  if (combo <= best.combo && lines <= best.lines) return;
+  best = { combo: Math.max(best.combo, combo), lines: Math.max(best.lines, lines) };
+  writeJSON('recordsBest', best);
+}
+
+function renderRecords() {
+  recordsBody.replaceChildren();
+  records.forEach((record, i) => {
+    const row = recordsBody.insertRow();
+    row.classList.toggle('current', record === currentRecord);
+    for (const text of [i + 1, record.name, record.score.toLocaleString()])
+      row.insertCell().textContent = text;
+  });
+  if (!records.length) recordsBody.insertRow().insertCell().textContent = 'Sin records todavía';
+  recordsBest.textContent = `Mejor combo: x${best.combo} · Líneas: ${best.lines}`;
+  recordForm.hidden = !recordPending;
+  recordsResetBtn.hidden = !records.length && !best.combo && !best.lines;
+}
+
+// Guarda ya la partida con el nombre por defecto; saveRecord() pone el definitivo
+function addRecord() {
+  if (score > 0 && (records.length < MAX_RECORDS || score > records[MAX_RECORDS - 1].score)) {
+    currentRecord = { name: cleanName(''), score };
+    recordPending = true;
+    recordName.value = '';
+    records = [...records, currentRecord].sort((a, b) => b.score - a.score).slice(0, MAX_RECORDS);
+    writeJSON('records', records);
+  }
+  renderRecords();
+}
+
+function saveRecord() {
+  if (!recordPending) return;
+  recordPending = false;
+  currentRecord.name = cleanName(recordName.value);
+  writeJSON('records', records);
+  renderRecords();
+}
+
+recordForm.addEventListener('submit', e => {
+  e.preventDefault();
+  saveRecord();
+});
+
+// Otra pestaña cambió los records: recargar para no pisarlos al guardar
+window.addEventListener('storage', () => {
+  records = loadRecords();
+  best = loadBest();
+  if (currentRecord) {
+    const { name, score } = currentRecord;
+    currentRecord = records.find(r => r.name === name && r.score === score) || null;
+  }
+  recordPending = recordPending && currentRecord !== null;
+  renderRecords();
+});
+
+recordsResetBtn.addEventListener('click', () => {
+  if (!confirm('¿Borrar todos los records?')) return;
+  // descarta también la entrada pendiente, para que no reaparezca al reiniciar
+  records = [];
+  best = { combo: 0, lines: 0 };
+  currentRecord = null;
+  recordPending = false;
+  try {
+    localStorage.removeItem('records');
+    localStorage.removeItem('recordsBest');
+  } catch (e) {}
+  renderRecords();
+});
+
 function endGame() {
   gameOver = true;
   cancelAnimationFrame(animId);
   overlayTitle.textContent = 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
+  overlay.dataset.mode = 'gameover';
+  addRecord();
   overlay.classList.remove('hidden');
 }
 
@@ -622,6 +739,7 @@ function togglePause() {
     cancelAnimationFrame(animId);
     overlayTitle.textContent = 'PAUSA';
     overlayScore.textContent = '';
+    overlay.dataset.mode = 'pause';
     overlay.classList.remove('hidden');
   }
 }
@@ -647,6 +765,9 @@ function loop(ts) {
 }
 
 function init() {
+  saveRecord(); // si se reinicia sin guardar
+  currentRecord = null;
+  renderRecords();
   board = createBoard();
   score = 0;
   lines = 0;
@@ -673,6 +794,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.target.matches?.('input, select')) return;
   if (e.code === 'KeyM') toggleMute();
   unlockAudio();
   if (e.code === 'KeyP') { togglePause(); return; }
