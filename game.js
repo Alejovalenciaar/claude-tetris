@@ -11,7 +11,7 @@ const COLORS = [
   '#b026ff', // T - violeta
   '#39ff14', // S - verde neón
   '#ff2b6d', // Z - rosa/rojo
-  '#2b6bff', // J - azul eléctrico
+  '#8fb4ff', // J - azul pálido
   '#ff8a00', // L - naranja
 ];
 
