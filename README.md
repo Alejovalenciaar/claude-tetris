@@ -18,6 +18,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
   - [Power-ups](#power-ups)
+  - [Combos y bonus](#combos-y-bonus)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -37,11 +38,14 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
 - **Pieza reto: la tuerca**, un bloque de 3×3 con un hueco vacío en el centro que complica completar líneas.
+- **Pentominós** (+, U, Y): piezas de 5 bloques que aparecen ocasionalmente (10 %).
+- **Pieza 1×1** (_single_): recompensa en `NEXT` tras un Tetris (4 o más líneas a la vez).
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
+- **Combos, T-spin, B2B y Perfect Clear** con efectos visuales y sonoros (ver [Combos y bonus](#combos-y-bonus)).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Power-ups**: cada 5 líneas la siguiente pieza es un bloque especial (ver [Power-ups](#power-ups)).
 - **Pausa** y **Game Over** con opción de reinicio.
@@ -88,6 +92,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `M`       | Activar / silenciar el sonido     |
 
 ---
 
@@ -104,6 +109,19 @@ Cada 5 líneas aparece en `NEXT` un bloque especial de 1×1, elegido al azar. Su
 | ❄️ Congelar | Pausa la caída automática 5 s; puedes seguir moviendo la pieza                                  |
 
 Cada **comodín** cubre un hueco de su fila: la fila se limpia si tiene tantos comodines como huecos, o más. Bomba y Rayo dan 10 puntos por bloque destruido × nivel.
+
+---
+
+## Combos y bonus
+
+Puntos por limpieza = `(base × B2B × combo + Perfect Clear) × nivel`
+
+| Jugada        | Efecto                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Combo         | Limpiar líneas en turnos consecutivos multiplica por x2, x3, x4… Un turno sin líneas lo reinicia (los power-ups no lo rompen) |
+| T-spin        | Base 400 / 800 / 1200 / 1600 con 0 / 1 / 2 / 3 líneas. La T debe terminar con un giro y tener 3 de sus 4 esquinas ocupadas |
+| B2B           | ×1.5 si dos limpiezas seguidas son Tetris o T-spin; una limpieza normal corta la cadena                                 |
+| Perfect Clear | +2000 si el tablero queda vacío al limpiar líneas                                                                       |
 
 ---
 
@@ -127,7 +145,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–8 para las piezas, 9 para el comodín).
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–8 para las piezas, 9 para el comodín, 15–17 para los pentominós y 18 para el 1×1).
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
@@ -192,9 +210,10 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 14 colores            |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 18 colores            |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
+| `PENTOMINO_CHANCE` | Probabilidad de pentominó            | `0.1`                 |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
